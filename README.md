@@ -8,7 +8,35 @@ CareerMate serves two kinds of user from one codebase. Job seekers see roles ran
 
 **Stack:** Flutter · Dart · GetX · Firebase Auth · Cloud Firestore · Cloud Messaging · Cloud Functions (Node.js 22) · JSearch API
 
-[Features](#features) · [Architecture](#architecture) · [Matching](#how-matching-works) · [Engineering decisions](#engineering-decisions) · [Setup](#setup) · [Limitations](#known-limitations)
+[Screenshots](#screenshots) · [Features](#features) · [Architecture](#architecture) · [Matching](#how-matching-works) · [Engineering decisions](#engineering-decisions) · [Setup](#setup) · [Limitations](#known-limitations)
+
+## Screenshots
+
+Taken from the running app with a test account.
+
+<table>
+<tr>
+<td align="center" width="25%"><img src="docs/screenshots/home.png" alt="Home screen with the best match" width="200"><br><em>Best match and new jobs</em></td>
+<td align="center" width="25%"><img src="docs/screenshots/jobs.png" alt="Job list with match percentages" width="200"><br><em>Ranked jobs with filters</em></td>
+<td align="center" width="25%"><img src="docs/screenshots/job-detail.png" alt="Job detail with matched and missing skills" width="200"><br><em>Matched and missing skills</em></td>
+<td align="center" width="25%"><img src="docs/screenshots/my-jobs.png" alt="Tracked jobs" width="200"><br><em>Job tracker</em></td>
+</tr>
+<tr>
+<td align="center" width="25%"><img src="docs/screenshots/interview-prep.png" alt="Interview preparation checklist" width="200"><br><em>Interview preparation</em></td>
+<td align="center" width="25%"><img src="docs/screenshots/alerts.png" alt="Alerts list" width="200"><br><em>In-app alerts</em></td>
+<td align="center" width="25%"><img src="docs/screenshots/profile.png" alt="Profile with completion bar" width="200"><br><em>Profile and CV</em></td>
+<td align="center" width="25%"><img src="docs/screenshots/sign-up.png" alt="Create account form" width="200"><br><em>Account creation</em></td>
+</tr>
+</table>
+
+<details>
+<summary>Onboarding</summary>
+
+<img src="docs/screenshots/onboarding-match.png" alt="Onboarding: jobs that fit your skills" width="200"> <img src="docs/screenshots/onboarding-skills.png" alt="Onboarding: know what to learn next" width="200"> <img src="docs/screenshots/onboarding-track.png" alt="Onboarding: track every application" width="200">
+
+The jobs shown during onboarding are illustrations.
+
+</details>
 
 ## The problem
 
