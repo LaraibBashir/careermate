@@ -6,9 +6,17 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
 
-    // Profiles: anyone signed in can read, only the owner can write.
+    function job(jobId) {
+      return get(/databases/$(database)/documents/jobs/$(jobId)).data;
+    }
+    function application(appId) {
+      return get(/databases/$(database)/documents/applications/$(appId)).data;
+    }
+
+    // Profiles: private to the owner. Employers see the contact details that
+    // the seeker copied into the application, never the profile itself.
     match /users/{uid} {
-      allow read: if signedIn();
+      allow read: if signedIn() && me() == uid;
       allow write: if signedIn() && me() == uid;
     }
 
@@ -25,10 +33,14 @@ service cloud.firestore {
         && (resource.data.seekerId == me() || resource.data.employerId == me());
       allow create: if signedIn()
         && request.resource.data.seekerId == me()
-        && appId == request.resource.data.jobId + '_' + me();
+        && appId == request.resource.data.jobId + '_' + me()
+        && request.resource.data.employerId == job(request.resource.data.jobId).postedBy;
       // Employer: status + interview details. Seeker: only "I'll attend".
       allow update: if signedIn() && (
-        resource.data.employerId == me()
+        (resource.data.employerId == me()
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'updatedAt', 'interviewAt', 'interviewMode',
+                           'interviewPlace', 'interviewNote', 'interviewConfirmed']))
         || (resource.data.seekerId == me()
             && request.resource.data.diff(resource.data).affectedKeys()
                  .hasOnly(['interviewConfirmed', 'confirmedAt']))
@@ -36,13 +48,23 @@ service cloud.firestore {
     }
 
     // CVs, stored in pieces (works on the free Spark plan).
+    // Readable by the owner and by the employers in "sharedWith". The app adds
+    // an employer to that list when the seeker applies to one of their jobs.
     match /cvs/{cvId} {
-      allow read: if signedIn();
+      function canRead(cv) {
+        return cv.ownerId == me() || me() in cv.get('sharedWith', []);
+      }
+
+      allow read: if signedIn() && canRead(resource.data);
       allow create: if signedIn() && request.resource.data.ownerId == me();
+      // After the upload, only the list of employers can change.
+      allow update: if signedIn() && resource.data.ownerId == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sharedWith']);
       allow delete: if signedIn() && resource.data.ownerId == me();
 
       match /chunks/{chunkId} {
-        allow read: if signedIn();
+        allow read: if signedIn()
+          && canRead(get(/databases/$(database)/documents/cvs/$(cvId)).data);
         allow create, delete: if signedIn()
           && get(/databases/$(database)/documents/cvs/$(cvId)).data.ownerId == me();
       }
@@ -57,11 +79,32 @@ service cloud.firestore {
 
     // In-app alerts. "to" is a uid or "all" / "seekers" / "employers".
     match /notifications/{id} {
-      allow read: if signedIn();
-      allow create: if signedIn();
+      function visible() {
+        return resource.data.to == me()
+          || resource.data.to in ['all', 'seekers', 'employers'];
+      }
+      // The two people in an application may alert each other about it.
+      function toOtherParty(alert) {
+        let app = application(alert.applicationId);
+        return (app.seekerId == me() && app.employerId == alert.to)
+          || (app.employerId == me() && app.seekerId == alert.to);
+      }
+
+      allow read: if signedIn() && visible();
+      // Allowed: an alert to yourself, a "new job" alert to all seekers for a
+      // job you posted, or an alert to the other person in an application.
+      allow create: if signedIn() && (
+        request.resource.data.to == me()
+        || (request.resource.data.to == 'seekers'
+            && job(request.resource.data.jobId).postedBy == me())
+        || toOtherParty(request.resource.data)
+      );
       // Users may only add themselves to readBy.
-      allow update: if signedIn()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']);
+      allow update: if signedIn() && visible()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy'])
+        && request.resource.data.readBy.hasAll(resource.data.readBy)
+        && request.resource.data.readBy.toSet()
+             .difference(resource.data.readBy.toSet()).hasOnly([me()]);
     }
   }
 }

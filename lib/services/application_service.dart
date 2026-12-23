@@ -15,6 +15,9 @@ class ApplicationService {
 
   /// The document id is jobId_seekerId, so one person can apply to one job
   /// only once (a second try is refused by the security rules).
+  ///
+  /// The employer is added to the CV's `sharedWith` list in the same batch,
+  /// because the rules let only the owner and those employers open it.
   static Future<void> apply({
     required JobModel job,
     required String name,
@@ -23,7 +26,8 @@ class ApplicationService {
     required SeekerDetails details,
   }) {
     final uid = AuthService.currentUser!.uid;
-    return _apps.doc('${job.id}_$uid').set({
+    final batch = FirebaseFirestore.instance.batch();
+    batch.set(_apps.doc('${job.id}_$uid'), {
       'jobId': job.id,
       'jobTitle': job.title,
       'company': job.company,
@@ -42,6 +46,12 @@ class ApplicationService {
       'status': ApplicationStatus.applied.name,
       'appliedAt': FieldValue.serverTimestamp(),
     });
+    if (details.hasCv) {
+      batch.update(FirebaseFirestore.instance.collection('cvs').doc(details.cvId), {
+        'sharedWith': FieldValue.arrayUnion([job.postedBy]),
+      });
+    }
+    return batch.commit();
   }
 
   /// Applications sent by the signed-in job seeker.

@@ -22,7 +22,8 @@ class UploadedCv {
 ///
 /// A Firestore document can hold at most 1 MB, so the file is cut into
 /// pieces of 700 KB:
-///   cvs/{cvId}                 -> ownerId, name, contentType, size, chunkCount
+///   cvs/{cvId}                 -> ownerId, name, contentType, size, chunkCount,
+///                                 sharedWith (employers applied to)
 ///   cvs/{cvId}/chunks/{0,1,..} -> data (the bytes of that piece)
 class CvService {
   CvService._();

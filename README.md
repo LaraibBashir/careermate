@@ -154,7 +154,17 @@ External listings often have no skills field. For those, the app searches the ti
 
 ## Security
 
-`firestore.rules` lets users edit only their own profile, employers edit only their own jobs, and only the two parties read an application. A seeker may change just the interview-confirmation fields. Open issues are listed under limitations.
+`firestore.rules` controls access to the data:
+
+| Data | Who can read it | Who can change it |
+|---|---|---|
+| Profile | Owner | Owner |
+| Job | Everyone | The employer who posted it |
+| Application | The seeker and the employer | Employer: status and interview details. Seeker: attendance only |
+| CV | Owner, and employers the owner has applied to | Owner |
+| Notification | The recipient, or the group it was sent to | A reader can only mark it as read |
+
+Applying adds the employer to the CV's `sharedWith` list in the same batch as the application, so the two cannot get out of step. Notifications between two people need an application that links them. Open issues are listed under limitations.
 
 ## Setup
 
@@ -196,6 +206,7 @@ flutter pub get
 | Problem | Likely cause |
 |---|---|
 | "Upload blocked by Firestore rules" | Step 3 was skipped |
+| An employer cannot open the CV of an old application | The application was sent before CVs had a `sharedWith` list; add the employer's user ID to that array on the CV document |
 | "JSearch key is wrong or not subscribed" | Invalid key, or no active subscription |
 | Google sign-in fails on Android | SHA-1 key missing, or the client ID is from another project |
 
@@ -217,8 +228,9 @@ firestore.rules    Access control
 ## Known limitations
 
 - **No automated tests.** The match calculation and the chunk splitting are the first candidates.
-- **CVs and profiles are too widely readable.** Any signed-in user can read any CV or profile, including phone numbers. Reads should be limited to the owner and employers who received an application.
-- **Any signed-in user can create a notification** for anyone. This should move to Cloud Functions.
+- **The security rules have no automated tests.** They should be checked against the Firebase emulator.
+- **An employer keeps access to a CV after rejecting the applicant**, because nobody is removed from the CV's `sharedWith` list.
+- **Notification text is written by the app.** The rules limit who can alert whom, not what the alert says. Cloud Functions would be the stronger design.
 - **Saved jobs are lost on restart**, because only applications are written to Firestore.
 - **Every job is downloaded and ranked on the device**, which will not scale to a large collection.
 - **External search is fixed** to the user's first skill in Karachi, then Pakistan.
@@ -226,7 +238,7 @@ firestore.rules    Access control
 
 ## Next steps
 
-1. Tighten the CV, profile and notification rules, with rule tests.
+1. Add emulator tests for the security rules.
 2. Add unit tests for matching and CV chunking.
 3. Store saved jobs in Firestore.
 4. Normalise skill names against a taxonomy such as ESCO, then compare the current rule with text-similarity ranking on labelled data.
